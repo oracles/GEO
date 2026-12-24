@@ -164,8 +164,10 @@
         }
       }
       function report(id, c, w, e) {
-        if (window.igReportScore) window.igReportScore(id, c, w, e);
-        else {
+        if (window.igReportScore) {
+          window.igClosedByReport = true;
+          window.igReportScore(id, c, w, e);
+        } else {
           window.igPendingScores = window.igPendingScores || [];
           window.igPendingScores.push([id, c, w, e]);
         }
@@ -387,10 +389,25 @@
         scrollToNextTask();
       });
       function onClosing() {
-        if (!finished) complete(false, true);
+        if (finished) return;
+        complete(false, true);
+        feedback.textContent = 'Урок завершён. Решено ' + solved + ' из ' + TOTAL_ATOMS + ' заданий.';
+        feedback.className = 'feedback';
       }
-      document.addEventListener('ig:lesson-closing', onClosing);
-      document.addEventListener('ig:lesson-closed', onClosing);
+      /* Табло закрывает урок двумя путями: по кнопке «Завершить» и само, когда набралось TOTAL_TASKS отчётов.
+      Если урок закрылся само, а это задание не сделано, значит TOTAL_TASKS меньше числа заданий:
+      ответы не показываем, задание можно дорешать. Кнопка «Завершить» работает как раньше. */
+      document.addEventListener('click', function () {
+        window.igClosedByReport = false;
+      }, true);
+      document.addEventListener('ig:lesson-closing', function () {
+        if (window.igClosedByReport) return;
+        onClosing();
+        window.igClosedByReport = false;
+      });
+      document.addEventListener('ig:lesson-closed', function () {
+        if (!window.igClosedByReport) onClosing();
+      });
       render();
       if (window.igLessonClosed) {
         finished = true;
