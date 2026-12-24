@@ -43,33 +43,306 @@
   </div>
 </div>
 <script>
-(function(){'use strict';var script = document.currentScript, root = script && script.previousElementSibling;
-  if (!root || !root.classList.contains('ig-century3')) root = document.querySelector('.ig-century3');if(!root||root.dataset.century3Init)return;root.dataset.century3Init='1';try{root.querySelectorAll('.video-poster[data-video]').forEach(function(poster){poster.addEventListener('click',function(){var frame=poster.parentNode.querySelector('iframe');if(!frame)return;frame.src='https://www.youtube-nocookie.com/embed/'+poster.dataset.video+'?autoplay=1&rel=0';frame.hidden=false;poster.hidden=true})});
-var TASK_ID='what-is-century',ITEMS=[
- {id:'century',left:'Век',right:'Промежуток времени, равный 100 годам.'},
- {id:'golden-age',left:'Золотой век',right:'Время наивысшего расцвета культуры, науки или искусства.'},
- {id:'digital-age',left:'Век цифровых технологий',right:'Современный исторический период, когда цифровые технологии играют важную роль в жизни людей.'},
- {id:'for-our-lifetime',left:'«На наш век хватит»',right:'Выражение о том, что чего-то достаточно на оставшуюся жизнь человека или поколения.'},
- {id:'stone-age',left:'Каменный век',right:'Древнейший период истории человечества, когда основными материалами для изготовления орудий были камень, дерево и кость.'},
- {id:'millennium',left:'Тысячелетие',right:'Промежуток времени, равный 1000 лет.'},
- {id:'era',left:'Эра',right:'Большой промежуток времени, который начинается с определённого события или характеризуется важными изменениями.'},
- {id:'space-age',left:'Космическая эра',right:'Период истории, связанный с освоением космоса человеком.'},
- {id:'epoch',left:'Эпоха',right:'Значительный исторический период, отличающийся характерными событиями и особенностями.'},
- {id:'person-epoch',left:'Человек-эпоха',right:'Человек, чья деятельность настолько сильно повлияла на историю, что стала символом целого периода.'}
-],TOTAL_ATOMS=ITEMS.length,leftList=root.querySelector('.left-list'),rightList=root.querySelector('.right-list'),countEl=root.querySelector('.count'),feedback=root.querySelector('.feedback'),result=root.querySelector('.result'),finishBtn=root.querySelector('.finish'),score=root.querySelector('.score'),selectedId=null,matched=Object.create(null),wrong=0,reported=false,locked=false,feedbackTimer=null;
-function report(id,correct,errors,extra){if(window.igReportScore)window.igReportScore(id,correct,errors,extra);else{window.igPendingScores=window.igPendingScores||[];window.igPendingScores.push([id,correct,errors,extra])}}
-function shuffledRight(){var arr=ITEMS.slice(),base=ITEMS.map(function(x){return x.id}).join('|'),signature='';for(var attempt=0;attempt<30;attempt++){arr=ITEMS.slice();for(var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),tmp=arr[i];arr[i]=arr[j];arr[j]=tmp}signature=arr.map(function(x){return x.id}).join('|');if(signature!==base)return arr}for(var turn=0;turn<ITEMS.length;turn++){arr.push(arr.shift());signature=arr.map(function(x){return x.id}).join('|');if(signature!==base)return arr}return arr}
-function pairClass(id){return 'pair-'+(ITEMS.findIndex(function(x){return x.id===id})+1)}function makeButton(item,side){var b=document.createElement('button');b.type='button';b.className='item';b.textContent=side==='left'?item.left:item.right;b.dataset.itemId=item.id;b.dataset.side=side;b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){choose(b)});return b}
-function clearSelection(){selectedId=null;var active=leftList.querySelector('.is-selected');if(active){active.classList.remove('is-selected');active.setAttribute('aria-pressed','false')}}
-function flashWrong(leftButton,rightButton){leftButton.classList.add('is-wrong');rightButton.classList.add('is-wrong');feedback.textContent='Эти карточки не подходят друг к другу. Попробуйте другую пару.';feedback.className='feedback';feedbackTimer=window.setTimeout(function(){leftButton.classList.remove('is-wrong');rightButton.classList.remove('is-wrong');clearSelection();feedback.textContent='';feedback.className='feedback';feedbackTimer=null},650)}
-function choose(button){if(locked||button.disabled||feedbackTimer)return;if(button.dataset.side==='left'){if(selectedId===button.dataset.itemId){clearSelection();return}clearSelection();selectedId=button.dataset.itemId;button.classList.add('is-selected');button.setAttribute('aria-pressed','true');feedback.textContent='Теперь выбери значение справа.';feedback.className='feedback';return}if(!selectedId){feedback.textContent='Сначала выбери карточку со словом слева.';feedback.className='feedback';return}var leftButton=leftList.querySelector('[data-item-id="'+selectedId+'"]'),rightButton=button;if(selectedId===button.dataset.itemId){var c=pairClass(selectedId);leftButton.classList.remove('is-selected');leftButton.classList.add('is-paired',c);rightButton.classList.add('is-paired',c);leftButton.setAttribute('aria-pressed','false');leftButton.disabled=rightButton.disabled=true;matched[selectedId]=true;selectedId=null;feedback.textContent='Пара соединена.';feedback.className='feedback ok';updateCount();if(Object.keys(matched).length===TOTAL_ATOMS)complete()}else{wrong++;flashWrong(leftButton,rightButton)}}
-function updateCount(){countEl.textContent='Соединено: '+Object.keys(matched).length+' / '+TOTAL_ATOMS}
-function revealUnmatched(){ITEMS.forEach(function(item){if(matched[item.id])return;var c=pairClass(item.id),left=leftList.querySelector('[data-item-id="'+item.id+'"]'),right=rightList.querySelector('[data-item-id="'+item.id+'"]');if(left&&right){left.classList.add('is-paired',c);right.classList.add('is-paired',c);left.disabled=right.disabled=true}});updateCount()}
-function reportOnce(partial){if(reported)return;report(TASK_ID,Object.keys(matched).length,wrong,partial?{total:TOTAL_ATOMS,partial:1}:{total:TOTAL_ATOMS});reported=true}
-function complete(){locked=true;clearSelection();result.textContent='Отлично! Все пары соединены правильно!';result.hidden=false;feedback.textContent='';finishBtn.textContent='Задание завершено ✓';finishBtn.disabled=true;score.textContent=wrong?'Ошибок до завершения: '+wrong:'';reportOnce(false)}
-function finishPartial(fromLessonClosed){if(locked)return;locked=true;if(feedbackTimer){window.clearTimeout(feedbackTimer);feedbackTimer=null}root.querySelectorAll('.is-wrong').forEach(function(button){button.classList.remove('is-wrong')});clearSelection();revealUnmatched();result.textContent='Задание завершено. Соединено '+Object.keys(matched).length+' из '+TOTAL_ATOMS+'. Правильные пары выделены одинаковым цветом.';result.hidden=false;finishBtn.disabled=true;finishBtn.textContent='Задание завершено ✓';score.textContent='';if(!fromLessonClosed)reportOnce(true)}
-function render(){leftList.innerHTML='';rightList.innerHTML='';ITEMS.forEach(function(item){leftList.appendChild(makeButton(item,'left'))});shuffledRight().forEach(function(item){rightList.appendChild(makeButton(item,'right'))})}
-render();function scrollToNextTask(){var blocks=document.querySelectorAll('[class^="ig-"]:not(.ig-total)');for(var i=0;i<blocks.length;i++){if((root.compareDocumentPosition(blocks[i])&Node.DOCUMENT_POSITION_FOLLOWING)&&!root.contains(blocks[i])&&blocks[i].querySelector('button')){blocks[i].scrollIntoView({behavior:'smooth',block:'start'});return}}}
-finishBtn.addEventListener('click',function(){finishPartial(false);scrollToNextTask()});function onClosing(){finishPartial(false)}function onClosed(){if(!locked)finishPartial(true)}document.addEventListener('ig:lesson-closing',onClosing);document.addEventListener('ig:lesson-closed',onClosed);if(window.igLessonClosed)finishPartial(true);
-}catch(err){root.innerHTML='<div class="error">Не удалось загрузить задание. Обновите страницу или сообщите об ошибке преподавателю.</div>';if(window.console&&console.error)console.error('HistoriaGeo century task error',err)}})();
+(function () {
+  'use strict';
+  var script = document.currentScript,
+    near = script && script.previousElementSibling;
+  function start(root) {
+    if (!root || root.dataset.century3Init) return;
+    root.dataset.century3Init = '1';
+    try {
+      root.querySelectorAll('.video-poster[data-video]').forEach(function (poster) {
+        poster.addEventListener('click', function () {
+          var frame = poster.parentNode.querySelector('iframe');
+          if (!frame) return;
+          frame.src = 'https://www.youtube-nocookie.com/embed/' + poster.dataset.video + '?autoplay=1' + '&' + 'rel=0';
+          frame.hidden = false;
+          poster.hidden = true;
+        });
+      });
+      var TASK_ID = 'what-is-century',
+        ITEMS = [
+          { id: 'century', left: 'Век', right: 'Промежуток времени, равный 100 годам.' },
+          { id: 'golden-age', left: 'Золотой век', right: 'Время наивысшего расцвета культуры, науки или искусства.' },
+          {
+            id: 'digital-age',
+            left: 'Век цифровых технологий',
+            right: 'Современный исторический период, когда цифровые технологии играют важную роль в жизни людей.',
+          },
+          {
+            id: 'for-our-lifetime',
+            left: '«На наш век хватит»',
+            right: 'Выражение о том, что чего-то достаточно на оставшуюся жизнь человека или поколения.',
+          },
+          {
+            id: 'stone-age',
+            left: 'Каменный век',
+            right:
+              'Древнейший период истории человечества, когда основными материалами для изготовления орудий были камень, дерево и кость.',
+          },
+          { id: 'millennium', left: 'Тысячелетие', right: 'Промежуток времени, равный 1000 лет.' },
+          {
+            id: 'era',
+            left: 'Эра',
+            right: 'Большой промежуток времени, который начинается с определённого события или характеризуется важными изменениями.',
+          },
+          { id: 'space-age', left: 'Космическая эра', right: 'Период истории, связанный с освоением космоса человеком.' },
+          { id: 'epoch', left: 'Эпоха', right: 'Значительный исторический период, отличающийся характерными событиями и особенностями.' },
+          {
+            id: 'person-epoch',
+            left: 'Человек-эпоха',
+            right: 'Человек, чья деятельность настолько сильно повлияла на историю, что стала символом целого периода.',
+          },
+        ],
+        TOTAL_ATOMS = ITEMS.length,
+        leftList = root.querySelector('.left-list'),
+        rightList = root.querySelector('.right-list'),
+        countEl = root.querySelector('.count'),
+        feedback = root.querySelector('.feedback'),
+        result = root.querySelector('.result'),
+        finishBtn = root.querySelector('.finish'),
+        score = root.querySelector('.score'),
+        selectedId = null,
+        matched = Object.create(null),
+        wrong = 0,
+        reported = false,
+        locked = false,
+        feedbackTimer = null;
+      function report(id, correct, errors, extra) {
+        if (window.igReportScore) window.igReportScore(id, correct, errors, extra);
+        else {
+          window.igPendingScores = window.igPendingScores || [];
+          window.igPendingScores.push([id, correct, errors, extra]);
+        }
+      }
+      function shuffledRight() {
+        var arr = ITEMS.slice(),
+          base = ITEMS.map(function (x) {
+            return x.id;
+          }).join('|'),
+          signature = '';
+        for (var attempt = 0; attempt < 30; attempt++) {
+          arr = ITEMS.slice();
+          for (var i = arr.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1)),
+              tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
+          }
+          signature = arr
+            .map(function (x) {
+              return x.id;
+            })
+            .join('|');
+          if (signature !== base) return arr;
+        }
+        for (var turn = 0; turn < ITEMS.length; turn++) {
+          arr.push(arr.shift());
+          signature = arr
+            .map(function (x) {
+              return x.id;
+            })
+            .join('|');
+          if (signature !== base) return arr;
+        }
+        return arr;
+      }
+      function pairClass(id) {
+        return (
+          'pair-' +
+          (ITEMS.findIndex(function (x) {
+            return x.id === id;
+          }) +
+            1)
+        );
+      }
+      function makeButton(item, side) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'item';
+        b.textContent = side === 'left' ? item.left : item.right;
+        b.dataset.itemId = item.id;
+        b.dataset.side = side;
+        b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', function () {
+          choose(b);
+        });
+        return b;
+      }
+      function clearSelection() {
+        selectedId = null;
+        var active = leftList.querySelector('.is-selected');
+        if (active) {
+          active.classList.remove('is-selected');
+          active.setAttribute('aria-pressed', 'false');
+        }
+      }
+      function flashWrong(leftButton, rightButton) {
+        leftButton.classList.add('is-wrong');
+        rightButton.classList.add('is-wrong');
+        feedback.textContent = 'Эти карточки не подходят друг к другу. Попробуйте другую пару.';
+        feedback.className = 'feedback';
+        feedbackTimer = window.setTimeout(function () {
+          leftButton.classList.remove('is-wrong');
+          rightButton.classList.remove('is-wrong');
+          clearSelection();
+          feedback.textContent = '';
+          feedback.className = 'feedback';
+          feedbackTimer = null;
+        }, 650);
+      }
+      function choose(button) {
+        if (locked || button.disabled || feedbackTimer) return;
+        if (button.dataset.side === 'left') {
+          if (selectedId === button.dataset.itemId) {
+            clearSelection();
+            return;
+          }
+          clearSelection();
+          selectedId = button.dataset.itemId;
+          button.classList.add('is-selected');
+          button.setAttribute('aria-pressed', 'true');
+          feedback.textContent = 'Теперь выбери значение справа.';
+          feedback.className = 'feedback';
+          return;
+        }
+        if (!selectedId) {
+          feedback.textContent = 'Сначала выбери карточку со словом слева.';
+          feedback.className = 'feedback';
+          return;
+        }
+        var leftButton = leftList.querySelector('[data-item-id="' + selectedId + '"]'),
+          rightButton = button;
+        if (selectedId === button.dataset.itemId) {
+          var c = pairClass(selectedId);
+          leftButton.classList.remove('is-selected');
+          leftButton.classList.add('is-paired', c);
+          rightButton.classList.add('is-paired', c);
+          leftButton.setAttribute('aria-pressed', 'false');
+          leftButton.disabled = rightButton.disabled = true;
+          matched[selectedId] = true;
+          selectedId = null;
+          feedback.textContent = 'Пара соединена.';
+          feedback.className = 'feedback ok';
+          updateCount();
+          if (Object.keys(matched).length === TOTAL_ATOMS) complete();
+        } else {
+          wrong++;
+          flashWrong(leftButton, rightButton);
+        }
+      }
+      function updateCount() {
+        countEl.textContent = 'Соединено: ' + Object.keys(matched).length + ' / ' + TOTAL_ATOMS;
+      }
+      function revealUnmatched() {
+        ITEMS.forEach(function (item) {
+          if (matched[item.id]) return;
+          var c = pairClass(item.id),
+            left = leftList.querySelector('[data-item-id="' + item.id + '"]'),
+            right = rightList.querySelector('[data-item-id="' + item.id + '"]');
+          if (left && right) {
+            left.classList.add('is-paired', c);
+            right.classList.add('is-paired', c);
+            left.disabled = right.disabled = true;
+          }
+        });
+        updateCount();
+      }
+      function reportOnce(partial) {
+        if (reported) return;
+        report(TASK_ID, Object.keys(matched).length, wrong, partial ? { total: TOTAL_ATOMS, partial: 1 } : { total: TOTAL_ATOMS });
+        reported = true;
+      }
+      function complete() {
+        locked = true;
+        clearSelection();
+        result.textContent = 'Отлично! Все пары соединены правильно!';
+        result.hidden = false;
+        feedback.textContent = '';
+        finishBtn.textContent = 'Задание завершено ✓';
+        finishBtn.disabled = true;
+        score.textContent = wrong ? 'Ошибок до завершения: ' + wrong : '';
+        reportOnce(false);
+      }
+      function finishPartial(fromLessonClosed) {
+        if (locked) return;
+        locked = true;
+        if (feedbackTimer) {
+          window.clearTimeout(feedbackTimer);
+          feedbackTimer = null;
+        }
+        root.querySelectorAll('.is-wrong').forEach(function (button) {
+          button.classList.remove('is-wrong');
+        });
+        clearSelection();
+        revealUnmatched();
+        result.textContent =
+          'Задание завершено. Соединено ' +
+          Object.keys(matched).length +
+          ' из ' +
+          TOTAL_ATOMS +
+          '. Правильные пары выделены одинаковым цветом.';
+        result.hidden = false;
+        finishBtn.disabled = true;
+        finishBtn.textContent = 'Задание завершено ✓';
+        score.textContent = '';
+        if (!fromLessonClosed) reportOnce(true);
+      }
+      function render() {
+        leftList.innerHTML = '';
+        rightList.innerHTML = '';
+        ITEMS.forEach(function (item) {
+          leftList.appendChild(makeButton(item, 'left'));
+        });
+        shuffledRight().forEach(function (item) {
+          rightList.appendChild(makeButton(item, 'right'));
+        });
+      }
+      render();
+      function scrollToNextTask() {
+        var blocks = document.querySelectorAll('[class^="ig-"]:not(.ig-total)');
+        for (var i = 0; i < blocks.length; i++) {
+          if (
+            root.compareDocumentPosition(blocks[i]) & Node.DOCUMENT_POSITION_FOLLOWING &&
+            !root.contains(blocks[i]) &&
+            blocks[i].querySelector('button')
+          ) {
+            blocks[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
+        }
+      }
+      finishBtn.addEventListener('click', function () {
+        finishPartial(false);
+        scrollToNextTask();
+      });
+      function onClosing() {
+        finishPartial(false);
+      }
+      function onClosed() {
+        if (!locked) finishPartial(true);
+      }
+      document.addEventListener('ig:lesson-closing', onClosing);
+      document.addEventListener('ig:lesson-closed', onClosed);
+      if (window.igLessonClosed) finishPartial(true);
+    } catch (err) {
+      var box = document.createElement('div');
+      box.className = 'error';
+      box.textContent = 'Не удалось загрузить задание. Обновите страницу или сообщите об ошибке преподавателю. (' + err.message + ')';
+      root.appendChild(box);
+      if (window.console && console.error) console.error('HistoriaGeo century task error', err);
+    }
+  }
+  if (near && near.classList.contains('ig-century3')) start(near);
+  /* Запас: если конструктор запустил скрипт отдельно от блока или перерисовал блок */
+  function retry() {
+    Array.prototype.forEach.call(document.querySelectorAll('.ig-century3'), start);
+  }
+  retry();
+  document.addEventListener('DOMContentLoaded', retry);
+  window.addEventListener('load', retry);
+  [500, 1500, 3000].forEach(function (ms) {
+    setTimeout(retry, ms);
+  });
+})();
 </script>
