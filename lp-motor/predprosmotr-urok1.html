@@ -692,6 +692,7 @@
     /* ---------- Завершение и отчёт ---------- */
     function igReport(taskId, correct, wrongCount, extra) {
       if (window.igReportScore) {
+        window.igClosedByReport = true;
         window.igReportScore(taskId, correct, wrongCount, extra);
       } else {
         window.igPendingScores = window.igPendingScores || [];
@@ -774,8 +775,20 @@
       complete(false, true);
       scrollToNextTask();
     });
-    document.addEventListener('ig:lesson-closing', function () { complete(false, true, 'Урок завершён'); });
-    document.addEventListener('ig:lesson-closed', function () { complete(false, false, 'Урок завершён'); });
+    /* Табло закрывает урок двумя путями: по кнопке «Завершить» и само, когда набралось TOTAL_TASKS отчётов.
+    Если урок закрылся само, а это задание не сделано, значит TOTAL_TASKS меньше числа заданий:
+    ответы не показываем, задание можно дорешать. Кнопка «Завершить» работает как раньше. */
+    document.addEventListener('click', function () {
+      window.igClosedByReport = false;
+    }, true);
+    document.addEventListener('ig:lesson-closing', function () {
+      if (window.igClosedByReport) return;
+      complete(false, true, 'Урок завершён');
+      window.igClosedByReport = false;
+    });
+    document.addEventListener('ig:lesson-closed', function () {
+      if (!window.igClosedByReport) complete(false, false, 'Урок завершён');
+    });
 
     updateCounter();
     setStatus('Возьми любой бегунок: здесь появится дата, на которой он стоит.');
@@ -951,8 +964,10 @@
         }
       }
       function report(id, c, w, e) {
-        if (window.igReportScore) window.igReportScore(id, c, w, e);
-        else {
+        if (window.igReportScore) {
+          window.igClosedByReport = true;
+          window.igReportScore(id, c, w, e);
+        } else {
           window.igPendingScores = window.igPendingScores || [];
           window.igPendingScores.push([id, c, w, e]);
         }
@@ -1174,10 +1189,25 @@
         scrollToNextTask();
       });
       function onClosing() {
-        if (!finished) complete(false, true);
+        if (finished) return;
+        complete(false, true);
+        feedback.textContent = 'Урок завершён. Решено ' + solved + ' из ' + TOTAL_ATOMS + ' заданий.';
+        feedback.className = 'feedback';
       }
-      document.addEventListener('ig:lesson-closing', onClosing);
-      document.addEventListener('ig:lesson-closed', onClosing);
+      /* Табло закрывает урок двумя путями: по кнопке «Завершить» и само, когда набралось TOTAL_TASKS отчётов.
+      Если урок закрылся само, а это задание не сделано, значит TOTAL_TASKS меньше числа заданий:
+      ответы не показываем, задание можно дорешать. Кнопка «Завершить» работает как раньше. */
+      document.addEventListener('click', function () {
+        window.igClosedByReport = false;
+      }, true);
+      document.addEventListener('ig:lesson-closing', function () {
+        if (window.igClosedByReport) return;
+        onClosing();
+        window.igClosedByReport = false;
+      });
+      document.addEventListener('ig:lesson-closed', function () {
+        if (!window.igClosedByReport) onClosing();
+      });
       render();
       if (window.igLessonClosed) {
         finished = true;
@@ -1322,8 +1352,10 @@
         locked = false,
         feedbackTimer = null;
       function report(id, correct, errors, extra) {
-        if (window.igReportScore) window.igReportScore(id, correct, errors, extra);
-        else {
+        if (window.igReportScore) {
+          window.igClosedByReport = true;
+          window.igReportScore(id, correct, errors, extra);
+        } else {
           window.igPendingScores = window.igPendingScores || [];
           window.igPendingScores.push([id, correct, errors, extra]);
         }
@@ -1477,7 +1509,7 @@
         score.textContent = wrong ? 'Ошибок до завершения: ' + wrong : '';
         reportOnce(false);
       }
-      function finishPartial(fromLessonClosed) {
+      function finishPartial(fromLessonClosed, note) {
         if (locked) return;
         locked = true;
         if (feedbackTimer) {
@@ -1490,7 +1522,8 @@
         clearSelection();
         revealUnmatched();
         result.textContent =
-          'Задание завершено. Соединено ' +
+          (note || 'Задание завершено') +
+          '. Соединено ' +
           Object.keys(matched).length +
           ' из ' +
           TOTAL_ATOMS +
@@ -1529,15 +1562,21 @@
         finishPartial(false);
         scrollToNextTask();
       });
-      function onClosing() {
-        finishPartial(false);
-      }
-      function onClosed() {
-        if (!locked) finishPartial(true);
-      }
-      document.addEventListener('ig:lesson-closing', onClosing);
-      document.addEventListener('ig:lesson-closed', onClosed);
-      if (window.igLessonClosed) finishPartial(true);
+      /* Табло закрывает урок двумя путями: по кнопке «Завершить» и само, когда набралось TOTAL_TASKS отчётов.
+      Если урок закрылся само, а это задание не сделано, значит TOTAL_TASKS меньше числа заданий:
+      ответы не показываем, задание можно дорешать. Кнопка «Завершить» работает как раньше. */
+      document.addEventListener('click', function () {
+        window.igClosedByReport = false;
+      }, true);
+      document.addEventListener('ig:lesson-closing', function () {
+        if (window.igClosedByReport) return;
+        finishPartial(false, 'Урок завершён');
+        window.igClosedByReport = false;
+      });
+      document.addEventListener('ig:lesson-closed', function () {
+        if (!window.igClosedByReport) finishPartial(true, 'Урок завершён');
+      });
+      if (window.igLessonClosed) finishPartial(true, 'Урок завершён');
     } catch (err) {
       var box = document.createElement('div');
       box.className = 'error';
@@ -1684,8 +1723,10 @@
         return 'ошибок';
       }
       function report(correct, wrong, extra) {
-        if (window.igReportScore) window.igReportScore(TASK_ID, correct, wrong, extra);
-        else {
+        if (window.igReportScore) {
+          window.igClosedByReport = true;
+          window.igReportScore(TASK_ID, correct, wrong, extra);
+        } else {
           window.igPendingScores = window.igPendingScores || [];
           window.igPendingScores.push([TASK_ID, correct, wrong, extra]);
         }
@@ -1793,7 +1834,7 @@
         report(TOTAL_ATOMS, errors, { total: TOTAL_ATOMS });
         reported = true;
       }
-      function finishPartial(fromLessonClosed) {
+      function finishPartial(fromLessonClosed, note) {
         if (locked) return;
         locked = true;
         if (timer) {
@@ -1807,7 +1848,7 @@
         var correctCount = Object.keys(matched).length;
         revealAnswers();
         result.textContent =
-          'Задание завершено. Соединено ' + correctCount + ' из ' + TOTAL_ATOMS + '. Правильные пары и объяснения показаны.';
+          (note || 'Задание завершено') + '. Соединено ' + correctCount + ' из ' + TOTAL_ATOMS + '. Правильные пары и объяснения показаны.';
         result.hidden = false;
         finish.disabled = true;
         finish.textContent = 'Задание завершено ✓';
@@ -1889,13 +1930,21 @@
       finish.addEventListener('click', function () {
         finishPartial(false);
       });
+      /* Табло закрывает урок двумя путями: по кнопке «Завершить» и само, когда набралось TOTAL_TASKS отчётов.
+      Если урок закрылся само, а это задание не сделано, значит TOTAL_TASKS меньше числа заданий:
+      ответы не показываем, задание можно дорешать. Кнопка «Завершить» работает как раньше. */
+      document.addEventListener('click', function () {
+        window.igClosedByReport = false;
+      }, true);
       document.addEventListener('ig:lesson-closing', function () {
-        finishPartial(false);
+        if (window.igClosedByReport) return;
+        finishPartial(false, 'Урок завершён');
+        window.igClosedByReport = false;
       });
       document.addEventListener('ig:lesson-closed', function () {
-        if (!locked) finishPartial(true);
+        if (!window.igClosedByReport) finishPartial(true, 'Урок завершён');
       });
-      if (window.igLessonClosed) finishPartial(true);
+      if (window.igLessonClosed) finishPartial(true, 'Урок завершён');
     } catch (err) {
       var box = document.createElement('div');
       box.className = 'error';

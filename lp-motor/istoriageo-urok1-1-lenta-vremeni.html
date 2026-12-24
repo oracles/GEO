@@ -690,6 +690,7 @@
     /* ---------- Завершение и отчёт ---------- */
     function igReport(taskId, correct, wrongCount, extra) {
       if (window.igReportScore) {
+        window.igClosedByReport = true;
         window.igReportScore(taskId, correct, wrongCount, extra);
       } else {
         window.igPendingScores = window.igPendingScores || [];
@@ -772,8 +773,20 @@
       complete(false, true);
       scrollToNextTask();
     });
-    document.addEventListener('ig:lesson-closing', function () { complete(false, true, 'Урок завершён'); });
-    document.addEventListener('ig:lesson-closed', function () { complete(false, false, 'Урок завершён'); });
+    /* Табло закрывает урок двумя путями: по кнопке «Завершить» и само, когда набралось TOTAL_TASKS отчётов.
+    Если урок закрылся само, а это задание не сделано, значит TOTAL_TASKS меньше числа заданий:
+    ответы не показываем, задание можно дорешать. Кнопка «Завершить» работает как раньше. */
+    document.addEventListener('click', function () {
+      window.igClosedByReport = false;
+    }, true);
+    document.addEventListener('ig:lesson-closing', function () {
+      if (window.igClosedByReport) return;
+      complete(false, true, 'Урок завершён');
+      window.igClosedByReport = false;
+    });
+    document.addEventListener('ig:lesson-closed', function () {
+      if (!window.igClosedByReport) complete(false, false, 'Урок завершён');
+    });
 
     updateCounter();
     setStatus('Возьми любой бегунок: здесь появится дата, на которой он стоит.');
